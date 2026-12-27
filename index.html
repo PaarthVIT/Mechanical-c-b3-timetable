@@ -1,414 +1,196 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1d2343">
-<title>Mechanical-C B3 | Live Timetable</title>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Orbitron:wght@600;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<!-- ===== BACKGROUNDS: MESH, PHOTO, 3D (paste before </body>) ===== -->
 <style>
-:root{
-  --ink:#1d2343;--muted:#656b83;--bg:#eef0f6;--purple:#8050ca;--line:#d8dbe5;--white:#fff;
-  --surface:#ffffff;--surface2:#fafaff;--btn:#f6f7fb;
-  --hero:#8050ca;--accent-ui:#8050ca;
-  --glass:rgba(255,255,255,.72);
-  --amb1:#e9efff;--amb2:#f7e9f3;--amb3:#e6f6f1;--amb4:#fff4e6;
-}
-html.theme-dark{
-  --bg:#0e1222;--ink:#e8ebf5;--muted:#a4abc6;--line:#2b3150;--surface:#1a1e33;--surface2:#202640;--btn:#222845;
-  --glass:rgba(20,24,44,.78);
-  --amb1:#111630;--amb2:#221a36;--amb3:#10261f;--amb4:#1f1a12;
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-html{background:var(--bg)}
-body{margin:0;background:transparent;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;transition:color .3s}
-
-/* Ambience */
-#ambience{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:linear-gradient(-45deg,var(--amb1),var(--amb2),var(--amb3),var(--amb4));
-  background-size:400% 400%;animation:asgDrift 18s ease infinite;opacity:.85}
-.asg-dot{position:fixed;bottom:-20px;border-radius:50%;background:rgba(128,80,202,.22);pointer-events:none;z-index:0;animation:asgFloat linear infinite}
-html.theme-dark .asg-dot{background:rgba(160,150,255,.2)}
-@keyframes asgDrift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
-@keyframes asgFloat{from{transform:translateY(0) translateX(0);opacity:0}10%{opacity:1}to{transform:translateY(-110vh) translateX(40px);opacity:0}}
-@media (prefers-reduced-motion:reduce){#ambience,.asg-dot{animation:none}}
-
-.wrap{position:relative;z-index:1;max-width:900px;margin:auto;padding:20px 16px 48px}
-.brand{font-family:Impact,"Arial Narrow",sans-serif;font-stretch:condensed;font-size:34px;letter-spacing:-.7px;margin:0 0 8px}
-.pill{display:inline-flex;align-items:center;gap:8px;background:#119a73;color:#fff;border-radius:99px;padding:8px 13px;font-weight:750;font-size:13px;box-shadow:0 5px 14px #119a7340}
-.location{color:var(--muted);font-weight:650;margin:10px 0 18px}
-.toprow{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
-.clock{font-family:Impact,"Arial Narrow",sans-serif;font-size:43px;line-height:1}
-.date{color:var(--muted);margin-top:5px}
-.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:20px 0}
-button,.toggle{border:1px solid var(--line);border-radius:14px;background:var(--btn);color:var(--ink);padding:11px 15px;font-weight:750;font-size:14px;cursor:pointer;font-family:inherit}
-button.active{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.spacer{flex:1}
-
-/* Clock styles */
-.f-classic{font-family:Impact,"Arial Narrow",sans-serif}
-.f-pixel{font-family:'Silkscreen',monospace}
-.f-rounded{font-family:'Fredoka',sans-serif;font-weight:700}
-.f-digital{font-family:'Orbitron',sans-serif;font-weight:800}
-.clock.f-pixel{font-size:30px;letter-spacing:1px}
-.clock.f-rounded{font-size:44px}
-.clock.f-digital{font-size:34px;letter-spacing:1px}
-
-.hero{background:var(--hero);color:#fff;border-radius:26px;padding:23px 22px;margin:18px 0;box-shadow:0 10px 25px #8050ca22;transition:background .3s}
-.eyebrow{font-weight:650;opacity:.95}
-.hero h2{font-size:clamp(32px,8vw,56px);line-height:1.03;margin:8px 0 15px;font-family:Impact,"Arial Narrow",sans-serif;letter-spacing:-.5px}
-.heroTitle{font-size:23px;font-weight:850;margin-bottom:8px}
-.heroMeta{line-height:1.65;opacity:.97}
-.room{float:right;border:3px solid white;border-radius:13px;padding:5px 12px;text-align:center;margin:0 0 10px 12px;font-size:12px;font-weight:700}
-.room b{display:block;font-size:32px;line-height:1.05}
-.hero hr{border:0;border-top:1px solid #ffffff55;margin:17px 0}
-.hero p{line-height:1.55;margin:0 0 16px}
-.hero .outline{background:transparent;color:#fff;border:2px solid #ffffffaa}
-
-.daystrip{display:flex;gap:7px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:thin}
-.daybtn{min-width:95px;background:var(--surface);color:var(--ink);border-radius:17px;padding:12px 9px;text-align:center;border-color:var(--line);font-weight:750}
-.daybtn small{display:block;color:var(--muted);font-weight:500;margin-top:4px}
-.daybtn.selected{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.daybtn.selected small{color:inherit;opacity:.8}
-
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px;margin:12px 0 18px}
-.panel h2{font-family:Impact,"Arial Narrow",sans-serif;font-size:28px;margin:0 0 12px;font-weight:500}
-.empty{font-size:26px;font-weight:850;margin:22px 0 8px}
-.sub{color:var(--muted);line-height:1.6}
-.classlist{display:grid;gap:10px}
-.classitem{border:1px solid var(--line);border-left:6px solid var(--accent);background:var(--tint);color:#1d2236;border-radius:14px;padding:13px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center}
-.classitem h3{margin:0 0 4px;font-size:16px}
-.classitem p{margin:0;color:#3d4360;font-size:13px}
-.classitem .time{white-space:nowrap;font-weight:850;font-size:14px}
-.tag{font-size:11px;background:#fff;border:1px solid #d7dbe7;border-radius:6px;padding:3px 6px;display:inline-block;margin-top:5px;font-weight:750}
-.weekhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.weekgrid{display:grid;grid-template-columns:48px repeat(6,minmax(105px,1fr));min-width:760px;margin-top:14px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
-.timecol,.daycol{min-width:0}
-.timecell{height:74px;border-bottom:1px solid var(--line);padding:5px 3px;font-size:11px;color:var(--muted);text-align:right}
-.dayhead{height:46px;text-align:center;font-size:12px;font-weight:850;border-right:1px solid var(--line);padding:5px 1px;background:var(--surface2)}
-.dayhead small{display:block;color:var(--muted);font-weight:500}
-.daybody{height:740px;position:relative;border-right:1px solid var(--line);background:repeating-linear-gradient(to bottom,var(--surface) 0,var(--surface) 73px,var(--line) 73px,var(--line) 74px)}
-.event{position:absolute;left:3px;right:3px;border-radius:9px;padding:5px 5px;font-size:11px;line-height:1.18;font-weight:800;overflow:hidden;border-left:4px solid var(--accent);background:var(--tint);color:#242a45}
-.event small{display:block;background:#fff;border:1px solid #d7dbe7;border-radius:5px;padding:2px 3px;margin-top:4px;width:max-content;max-width:100%;font-size:10px;color:#242a45}
-.nowline{position:absolute;left:0;right:0;height:3px;background:#e53d53;z-index:3;pointer-events:none}
-.nowline:before{content:"";position:absolute;left:-3px;top:-4px;width:10px;height:10px;border-radius:50%;background:#e53d53}
-.nowlabel{position:absolute;left:-45px;top:-10px;background:#e53d53;color:white;border-radius:8px;padding:3px 5px;font-size:10px;font-weight:800}
-.note{font-size:13px;color:var(--muted);line-height:1.6;margin:12px 0 0}
-
-/* Assignment tracker */
-.asg-form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
-.asg-form label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px;flex:1;min-width:160px}
-.asg-form input{padding:10px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:var(--surface2);color:var(--ink);font-family:inherit}
-.asg-form button{background:var(--accent-ui);color:#fff;border-color:transparent}
-.asg-list{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
-.asg-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-left:6px solid #3864d8;background:#e3e9fb;color:#1d2236;border-radius:12px}
-.asg-item.overdue{border-left-color:#e53d53;background:#fbe6e9}
-.asg-item.soon{border-left-color:#e0a100;background:#fdf3d6}
-.asg-item h3{margin:0 0 4px;font-size:15px}
-.asg-item p{margin:0;font-size:13px;color:#3d4360}
-.asg-right{display:flex;gap:10px;align-items:center}
-.asg-count{font-weight:800;font-size:14px;white-space:nowrap}
-.asg-del{padding:4px 8px;font-size:12px;border-radius:8px}
-
-/* Glass overlay + drawer */
-#glass{position:fixed;inset:0;z-index:900;opacity:0;pointer-events:none;background:rgba(255,255,255,.08);transition:opacity .4s ease}
-html.customizing #glass{opacity:1;pointer-events:auto;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
-#gearBtn{position:fixed;top:14px;right:14px;z-index:1001;width:42px;height:42px;border-radius:50%;padding:0;font-size:20px;line-height:1;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-html.customizing #gearBtn{display:none}
-#drawer{position:fixed;top:0;right:0;height:100%;width:min(340px,92vw);z-index:1000;transform:translateX(105%);transition:transform .35s ease;overflow-y:auto;padding:20px;background:var(--glass);color:var(--ink);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border-left:1px solid rgba(255,255,255,.45);box-shadow:-8px 0 30px rgba(0,0,0,.12)}
-html.customizing #drawer{transform:translateX(0)}
-#drawer h2{margin:0 0 12px;font-size:20px}
-#drawer h4{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:1px;opacity:.7}
-.opt-row{display:flex;gap:8px;flex-wrap:wrap}
-.opt-row button{flex:1}
-.opt-col{display:grid;gap:8px}
-.opt-col button{text-align:center}
-.opt-row button.active,.opt-col button.active{border:2px solid var(--accent-ui)}
-.sample{font-size:24px}
-.custom-row{margin-top:10px;font-size:14px;display:flex;align-items:center;gap:10px}
-.custom-row input[type=color]{width:48px;height:34px;border:none;background:none;cursor:pointer}
-.close-btn{margin-top:20px;width:100%;background:var(--accent-ui);color:#fff;border-color:transparent}
-
-@media(max-width:560px){
-  .wrap{padding:16px 12px 32px}.brand{font-size:30px}.hero{padding:20px 17px}.panel{padding:14px}
-  .weekgrid{grid-template-columns:38px repeat(6,minmax(88px,1fr));overflow:visible}
-  .weekpanel{overflow-x:auto}.dayhead,.event{font-size:10px}.daybody{height:740px}
-  .timecell{font-size:10px}.clock{font-size:39px}.clock.f-pixel{font-size:24px}.clock.f-digital{font-size:28px}
-  .classitem{align-items:flex-start}.classitem .time{font-size:12px}
-  .asg-item{flex-direction:column;align-items:flex-start}
-}
+#bgMesh,#bgPhoto{position:fixed;inset:0;z-index:0;pointer-events:none;display:none}
+#bg3d{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}
+#bgMesh{background:
+  radial-gradient(circle at 15% 20%, var(--amb1) 0, transparent 45%),
+  radial-gradient(circle at 85% 25%, var(--amb2) 0, transparent 45%),
+  radial-gradient(circle at 70% 85%, var(--amb3) 0, transparent 50%),
+  radial-gradient(circle at 20% 90%, var(--amb4) 0, transparent 50%),
+  var(--bg);}
+#bgPhoto{background-size:cover;background-position:center}
+#bgPhoto::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.35)}
+html.theme-dark #bgPhoto::after{background:rgba(10,12,25,.55)}
+.bg-opts{grid-template-columns:1fr 1fr}
+.bg-opts button{flex:1 1 45%}
 </style>
-</head>
-<body>
-<div id="ambience"></div>
 
-<div class="wrap">
-  <h1 class="brand">Mechanical-C</h1>
-  <div class="pill">● Latest schedule · B3 batch</div>
-  <div class="location">⌖ Kondhwa Campus · VIT Pune</div>
-  <div class="toprow">
-    <div><div id="clock" class="clock f-classic">--:--:--</div><div id="date" class="date"></div></div>
-    <div class="controls" style="margin:0">
-      <button id="format" class="active">12 h</button><button id="format24">24 h</button>
-    </div>
-  </div>
-  <div class="controls">
-    <span style="color:var(--muted);font-weight:650">Lab batch</span>
-    <button class="active">B3</button>
-    <div class="spacer"></div><button id="todayBtn">Today</button>
-  </div>
-  <section class="hero" id="hero">
-    <div class="eyebrow" id="heroEyebrow">UP NEXT</div>
-    <h2 id="countdown">Loading…</h2>
-    <div class="room">ROOM<b id="heroRoom">—</b></div>
-    <div class="heroTitle" id="heroSubject">Finding your next class</div>
-    <div class="heroMeta" id="heroMeta"></div>
-    <hr>
-    <p id="heroDetail"></p>
-    <button class="outline" id="jumpNext">View next class</button>
-  </section>
-  <div class="daystrip" id="daystrip"></div>
-  <section class="panel">
-    <h2 id="selectedHeading">Today's timetable</h2>
-    <div id="selectedContent"></div>
-  </section>
-  <section class="panel weekpanel">
-    <div class="weekhead"><h2 style="margin:0">This week</h2><span class="sub" id="weekrange">B3 · weekly schedule</span></div>
-    <div class="weekgrid" id="weekgrid"></div>
-    <p class="note">Schedule transcribed from the official ME-C Semester 1 timetable PDF for lab batch B3. Monday and Sunday have no scheduled classes.</p>
-  </section>
-
-  <section class="panel">
-    <h2>My assignments</h2>
-    <form class="asg-form" id="asgForm">
-      <label>Assignment
-        <input type="text" id="asgName" placeholder="e.g. Robotics lab report" required maxlength="80">
-      </label>
-      <label>Deadline
-        <input type="date" id="asgDate" min="2026-12-01" max="2030-08-31" required>
-      </label>
-      <button type="submit">Add</button>
-    </form>
-    <ul class="asg-list" id="asgList"></ul>
-    <p class="sub" id="asgEmpty">No assignments yet. Add one above.</p>
-  </section>
-
-  <p class="note">Made for Mechanical-C · B3. Clock and countdown use India Standard Time (IST). No login or tracking. Assignments and settings are saved in this browser only.</p>
-</div>
-
-<button id="gearBtn" aria-label="Open settings">⚙</button>
-<div id="glass"></div>
-<aside id="drawer" aria-label="Customise">
-  <h2>Customise</h2>
-  <h4>Theme</h4>
-  <div class="opt-row">
-    <button type="button" data-theme="light">Light</button>
-    <button type="button" data-theme="dark">Dark</button>
-    <button type="button" data-theme="custom">Custom</button>
-  </div>
-  <label class="custom-row">Custom colour <input type="color" id="colorPick" value="#8050ca"></label>
-  <h4>Clock style</h4>
-  <div class="opt-col">
-    <button type="button" data-clock="classic"><span class="sample f-classic">10:18</span></button>
-    <button type="button" data-clock="pixel"><span class="sample f-pixel">10:18</span></button>
-    <button type="button" data-clock="rounded"><span class="sample f-rounded">10:18</span></button>
-    <button type="button" data-clock="digital"><span class="sample f-digital">10:18</span></button>
-  </div>
-  <button type="button" class="close-btn" id="closeDrawer">Done</button>
-</aside>
-
-<script>
-const days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
-const shortDays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-const subjects = {
-  logic:{name:"Logic and Quantitative Aptitude 1",short:"Logic & Apt.",color:"#8050ca",tint:"#eee5f8"},
-  env:{name:"Environmental Studies",short:"Env. Studies",color:"#4d7e34",tint:"#e7efdf"},
-  programming:{name:"Programming",short:"Programming",color:"#178477",tint:"#dfeeea"},
-  robotics:{name:"Robotics",short:"Robotics",color:"#b95724",tint:"#f6e6df"},
-  calculus:{name:"Calculus",short:"Calculus",color:"#3864d8",tint:"#e3e9fb"},
-  design:{name:"Design Thinking",short:"Design Thinking",color:"#9a8116",tint:"#f0eddf"},
-  english:{name:"English",short:"English",color:"#cc9bb8",tint:"#f7edf3"}
-};
-// weekday index: Monday=0. Times use 24h.
-const classes = [
- // Tuesday
- {d:1,s:8,e:9,k:"logic",r:"E214",type:"Theory"},
- {d:1,s:9,e:10,k:"logic",r:"E214",type:"Theory"},
- {d:1,s:10,e:11,k:"env",r:"E214",type:"Theory"},
- {d:1,s:12,e:13,k:"robotics",r:"E309",type:"Theory"},
- {d:1,s:13,e:14,k:"calculus",r:"E309",type:"Theory"},
- // Wednesday
- {d:2,s:8,e:9,k:"env",r:"E312",type:"Theory"},
- {d:2,s:9,e:10,k:"programming",r:"E312",type:"Theory"},
- {d:2,s:10,e:12,k:"programming",r:"E112",type:"Lab · B3"},
- // Thursday
- {d:3,s:8,e:10,k:"robotics",r:"E301",type:"Lab · B3"},
- {d:3,s:10,e:11,k:"design",r:"E303",type:"Theory"},
- {d:3,s:12,e:13,k:"english",r:"E309",type:"Theory"},
- {d:3,s:13,e:14,k:"calculus",r:"E309",type:"Theory"},
- // Friday
- {d:4,s:10,e:11,k:"english",r:"E303",type:"Theory"},
- {d:4,s:11,e:12,k:"env",r:"E303",type:"Theory"},
- {d:4,s:13,e:14,k:"design",r:"E309",type:"Theory"},
- {d:4,s:14,e:15,k:"calculus",r:"E302",type:"Tutorial · B3"},
- // Saturday
- {d:5,s:10,e:11,k:"calculus",r:"E215",type:"Theory"},
- {d:5,s:13,e:14,k:"programming",r:"E209",type:"Theory"},
- {d:5,s:15,e:17,k:"programming",r:"D305",type:"Lab · B3"},
- {d:5,s:17,e:18,k:"robotics",r:"E209",type:"Theory"}
-];
-let use24=false, selectedDay=(new Date().getDay()+6)%7;
-function pad(n){return String(n).padStart(2,"0")}
-function fmtTime(h){if(use24)return pad(h)+":00";let hh=h%12||12;return hh+(h<12?" am":" pm")}
-function fmtDate(d){return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"})}
-function nowIST(){return new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Kolkata"}))}
-function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
-function weekStart(date){let d=new Date(date);d.setDate(d.getDate()-((d.getDay()+6)%7));d.setHours(0,0,0,0);return d}
-function classDate(dayOffset, hour){let n=nowIST(), monday=weekStart(n);let d=new Date(monday);d.setDate(d.getDate()+dayOffset);d.setHours(hour,0,0,0);if(d<n && dayOffset===(n.getDay()+6)%7)d.setDate(d.getDate()+7);return d}
-function allUpcoming(n){let out=[];for(let offset=0;offset<14;offset++){let d=new Date(n);d.setDate(n.getDate()+offset);let idx=(d.getDay()+6)%7;classes.filter(c=>c.d===idx).forEach(c=>{let start=new Date(d);start.setHours(c.s,0,0,0);let end=new Date(d);end.setHours(c.e,0,0,0);if(end>n)out.push({...c,start,end})})}return out.sort((a,b)=>a.start-b.start)}
-function renderClock(){const n=nowIST();document.getElementById("clock").textContent=n.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:!use24,timeZone:"Asia/Kolkata"});document.getElementById("date").textContent=n.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Kolkata"});renderHero(n);renderWeekLine(n)}
-function renderHero(n){const up=allUpcoming(n);const current=up.find(c=>c.start<=n&&c.end>n);const next=current||up.find(c=>c.start>n);let e=document.getElementById("heroEyebrow"),count=document.getElementById("countdown");if(!next){e.textContent="ALL DONE";count.textContent="No upcoming classes";document.getElementById("heroSubject").textContent="Enjoy your free time";document.getElementById("heroMeta").textContent="No scheduled classes found.";document.getElementById("heroRoom").textContent="—";document.getElementById("heroDetail").textContent="";return}
-const diff=Math.max(0,next.start-n);if(current){e.textContent="YOU'RE IN CLASS";count.textContent="Ends in "+Math.floor((current.end-n)/60000)+" min";}else{e.textContent="UP NEXT";let sec=Math.floor(diff/1000),daysLeft=Math.floor(sec/86400),hrs=Math.floor(sec%86400/3600),mins=Math.floor(sec%3600/60),secs=sec%60;count.textContent=daysLeft?`${daysLeft}d ${hrs}h ${mins}m`:`${pad(hrs)}:${pad(mins)}:${pad(secs)}`;}
-const c=current||next, sub=subjects[c.k], dayName=days[c.d];document.getElementById("heroSubject").textContent=sub.name;document.getElementById("heroRoom").textContent=c.r;document.getElementById("heroMeta").textContent=`${c.type} · ${dayName} · ${fmtTime(c.s)}–${fmtTime(c.e)}`;document.getElementById("heroDetail").textContent=current?`Currently scheduled until ${fmtTime(current.e)} in room ${current.r}.`:`Next up: ${sub.name} on ${dayName} at ${fmtTime(c.s)}, room ${c.r}.`;document.getElementById("jumpNext").onclick=()=>{selectedDay=c.d;renderSelected();document.getElementById("selectedHeading").scrollIntoView({behavior:"smooth",block:"start"})}}
-function renderDays(){const n=nowIST(), strip=document.getElementById("daystrip");strip.innerHTML="";const start=weekStart(n);for(let i=0;i<7;i++){let d=new Date(start);d.setDate(start.getDate()+i);const count=classes.filter(c=>c.d===i).length;let b=document.createElement("button");b.className="daybtn"+(i===selectedDay?" selected":"");b.innerHTML=`${i===(n.getDay()+6)%7?"🔴 ":""}${shortDays[i]}<small>${d.getDate()} ${d.toLocaleDateString("en-IN",{month:"short"})}</small><small>${count?count+" classes":"No classes"}</small>`;b.onclick=()=>{selectedDay=i;renderDays();renderSelected()};strip.appendChild(b)}}
-function renderSelected(){const n=nowIST();document.getElementById("selectedHeading").textContent=`${days[selectedDay]}, ${new Date(weekStart(n).getTime()+selectedDay*86400000).toLocaleDateString("en-IN",{day:"numeric",month:"long"})}`;let arr=classes.filter(c=>c.d===selectedDay).sort((a,b)=>a.s-b.s);const root=document.getElementById("selectedContent");if(!arr.length){root.innerHTML=`<div class="empty">No classes scheduled</div><p class="sub">You have no classes scheduled for ${days[selectedDay]}. Check the weekly view for your next college day.</p>`;return}root.innerHTML='<div class="classlist">'+arr.map(c=>{let s=subjects[c.k];return `<div class="classitem" style="--accent:${s.color};--tint:${s.tint}"><div><h3>${s.name}</h3><p>${c.type} · Room ${c.r}</p></div><div class="time">${fmtTime(c.s)}–${fmtTime(c.e)}</div></div>`}).join("")+'</div>'}
-function renderWeek(){const grid=document.getElementById("weekgrid"),n=nowIST();grid.innerHTML='<div class="timecol"><div class="dayhead">IST</div>'+Array.from({length:10},(_,i)=>`<div class="timecell">${fmtTime(i+8)}</div>`).join("")+'</div>';for(let d=0;d<6;d++){let dt=new Date(weekStart(n));dt.setDate(dt.getDate()+d);let col=document.createElement("div");col.className="daycol";col.innerHTML=`<div class="dayhead">${shortDays[d]}<small>${dt.getDate()} ${dt.toLocaleDateString("en-IN",{month:"short"})}</small></div><div class="daybody" id="body${d}"></div>`;grid.appendChild(col);classes.filter(c=>c.d===d).forEach(c=>{let s=subjects[c.k],ev=document.createElement("div");ev.className="event";ev.style.cssText=`--accent:${s.color};--tint:${s.tint};top:${(c.s-8)*74+2}px;height:${(c.e-c.s)*74-4}px`;ev.innerHTML=`${s.short}<small>${c.r}</small>`;col.querySelector(".daybody").appendChild(ev)})}renderWeekLine(n)}
-function renderWeekLine(n){document.querySelectorAll(".nowline").forEach(x=>x.remove());let d=(n.getDay()+6)%7;if(d>5)return;let body=document.getElementById("body"+d);if(!body)return;let mins=n.getHours()*60+n.getMinutes()-8*60;if(mins<0||mins>600)return;let line=document.createElement("div");line.className="nowline";line.style.top=(mins/60*74)+"px";let label=document.createElement("span");label.className="nowlabel";label.textContent=n.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",hour12:!use24,timeZone:"Asia/Kolkata"});line.appendChild(label);body.appendChild(line)}
-document.getElementById("format").onclick=()=>{use24=false;document.getElementById("format").classList.add("active");document.getElementById("format24").classList.remove("active");renderClock();renderDays();renderSelected();renderWeek()};
-document.getElementById("format24").onclick=()=>{use24=true;document.getElementById("format24").classList.add("active");document.getElementById("format").classList.remove("active");renderClock();renderDays();renderSelected();renderWeek()};
-document.getElementById("todayBtn").onclick=()=>{selectedDay=(nowIST().getDay()+6)%7;renderDays();renderSelected()};
-renderDays();renderSelected();renderWeek();renderClock();setInterval(renderClock,1000);
-</script>
+<div id="bgMesh"></div>
+<div id="bgPhoto"></div>
+<canvas id="bg3d"></canvas>
 
 <script>
 (function () {
   const root = document.documentElement;
+  const BG_KEY = "bgPref";
+  const PHOTO_KEY = "bgPhoto";
+  let mode = "ambient";
+  try { mode = localStorage.getItem(BG_KEY) || "ambient"; } catch (e) {}
 
-  /* ---------- Preferences (theme, colour, clock style) ---------- */
-  const PREF_KEY = "uiPrefs";
-  let prefs = { theme: "light", color: "#8050ca", clock: "classic" };
-  try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREF_KEY)) || {}); } catch (e) {}
+  const ambience = document.getElementById("ambience");
+  const mesh = document.getElementById("bgMesh");
+  const photo = document.getElementById("bgPhoto");
+  const cvs = document.getElementById("bg3d");
+  const ctx = cvs.getContext("2d");
+  let raf = null, t = 0;
 
-  const clockEl = document.getElementById("clock");
-  const colorPick = document.getElementById("colorPick");
+  /* ---------- Add a Background section to the drawer ---------- */
+  const closeBtn = document.getElementById("closeDrawer");
+  const heading = document.createElement("h4");
+  heading.textContent = "Background";
+  const opts = document.createElement("div");
+  opts.className = "opt-row bg-opts";
+  opts.innerHTML = `
+    <button type="button" data-bg="ambient">Ambient</button>
+    <button type="button" data-bg="mesh">Mesh</button>
+    <button type="button" data-bg="photo">My photo</button>
+    <button type="button" data-bg="3d">3D</button>`;
+  closeBtn.parentNode.insertBefore(heading, closeBtn);
+  closeBtn.parentNode.insertBefore(opts, closeBtn);
 
-  function applyPrefs() {
-    root.classList.toggle("theme-dark", prefs.theme === "dark");
-    root.classList.toggle("theme-custom", prefs.theme === "custom");
+  /* ---------- 3D background (canvas, no external libraries) ---------- */
+  const pts = Array.from({ length: 220 }, () => ({
+    x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() * 2 - 1
+  }));
 
-    if (prefs.theme === "custom") {
-      root.style.setProperty("--hero", prefs.color);
-      root.style.setProperty("--accent-ui", prefs.color);
-      root.style.setProperty("--amb1", prefs.color + "55");
-      root.style.setProperty("--amb2", "#ffffff");
-      root.style.setProperty("--amb3", prefs.color + "22");
-      root.style.setProperty("--amb4", "#ffffff");
-    } else {
-      ["--hero", "--accent-ui", "--amb1", "--amb2", "--amb3", "--amb4"]
-        .forEach(p => root.style.removeProperty(p));
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    cvs.width = innerWidth * dpr;
+    cvs.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function accent() {
+    return getComputedStyle(root).getPropertyValue("--accent-ui").trim() || "#8050ca";
+  }
+
+  function frame() {
+    const w = innerWidth, h = innerHeight, cx = w / 2, horizon = h * 0.55;
+    const focal = w * 0.6, col = accent();
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = 1;
+
+    // Scrolling perspective grid
+    for (let zi = 0; zi < 14; zi++) {
+      const z = 1 + ((zi * 0.8 + t * 0.6) % 11);
+      ctx.globalAlpha = 0.45 * (1 - z / 12);
+      ctx.beginPath();
+      ctx.moveTo(cx - 10 * focal / z, horizon + 1.2 * focal / z);
+      ctx.lineTo(cx + 10 * focal / z, horizon + 1.2 * focal / z);
+      ctx.stroke();
+    }
+    for (let X = -10; X <= 10; X++) {
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath();
+      ctx.moveTo(cx + X * focal / 1, horizon + 1.2 * focal / 1);
+      ctx.lineTo(cx + X * focal / 12, horizon + 1.2 * focal / 12);
+      ctx.stroke();
     }
 
-    clockEl.className = "clock f-" + prefs.clock;
-    document.querySelectorAll("[data-theme]").forEach(x =>
-      x.classList.toggle("active", x.dataset.theme === prefs.theme));
-    document.querySelectorAll("[data-clock]").forEach(x =>
-      x.classList.toggle("active", x.dataset.clock === prefs.clock));
-    colorPick.value = prefs.color;
-    localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
-  }
-
-  function openDrawer() { root.classList.add("customizing"); }
-  function closeDrawer() { root.classList.remove("customizing"); }
-
-  document.getElementById("gearBtn").onclick = openDrawer;
-  document.getElementById("closeDrawer").onclick = closeDrawer;
-  document.getElementById("glass").onclick = closeDrawer;
-  document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
-
-  document.querySelectorAll("[data-theme]").forEach(x => x.onclick = () => {
-    prefs.theme = x.dataset.theme; applyPrefs();
-  });
-  document.querySelectorAll("[data-clock]").forEach(x => x.onclick = () => {
-    prefs.clock = x.dataset.clock; applyPrefs();
-  });
-  colorPick.oninput = e => { prefs.color = e.target.value; prefs.theme = "custom"; applyPrefs(); };
-
-  /* ---------- Ambience: floating dots ---------- */
-  const amb = document.getElementById("ambience");
-  for (let i = 0; i < 14; i++) {
-    const dot = document.createElement("span");
-    dot.className = "asg-dot";
-    const size = 6 + Math.random() * 10;
-    dot.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;` +
-      `animation-duration:${14 + Math.random() * 14}s;animation-delay:${-Math.random() * 20}s`;
-    amb.appendChild(dot);
-  }
-
-  /* ---------- Assignment tracker (saved in this browser) ---------- */
-  const ASG_KEY = "asgList";
-  const form = document.getElementById("asgForm");
-  const nameIn = document.getElementById("asgName");
-  const dateIn = document.getElementById("asgDate");
-  const list = document.getElementById("asgList");
-  const empty = document.getElementById("asgEmpty");
-
-  let items = [];
-  try { items = JSON.parse(localStorage.getItem(ASG_KEY)) || []; } catch (e) { items = []; }
-  function saveItems() { localStorage.setItem(ASG_KEY, JSON.stringify(items)); }
-
-  function daysLeft(dateStr) {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    return Math.round((new Date(dateStr + "T00:00") - today) / 86400000);
-  }
-  function fmtDue(dateStr) {
-    return new Date(dateStr + "T00:00").toLocaleDateString("en-IN",
-      { day: "numeric", month: "short", year: "numeric" });
-  }
-
-  function renderItems() {
-    items.sort((a, b) => a.date.localeCompare(b.date));
-    list.innerHTML = "";
-    empty.style.display = items.length ? "none" : "block";
-
-    items.forEach((item, idx) => {
-      const left = daysLeft(item.date);
-      let cls = "", label;
-      if (left < 0) { cls = "overdue"; label = "Overdue by " + Math.abs(left) + " day(s)"; }
-      else if (left === 0) { cls = "soon"; label = "Due today"; }
-      else if (left <= 3) { cls = "soon"; label = left + " day(s) left"; }
-      else { label = left + " days left"; }
-
-      const li = document.createElement("li");
-      li.className = "asg-item " + cls;
-      li.innerHTML = `
-        <div><h3></h3><p>Due ${fmtDue(item.date)}</p></div>
-        <div class="asg-right">
-          <span class="asg-count">${label}</span>
-          <button class="asg-del" type="button">Delete</button>
-        </div>`;
-      li.querySelector("h3").textContent = item.name;
-      li.querySelector(".asg-del").onclick = () => {
-        items.splice(idx, 1); saveItems(); renderItems();
-      };
-      list.appendChild(li);
+    // Rotating 3D particle cloud
+    const a = t * 0.25, sa = Math.sin(a), ca = Math.cos(a);
+    pts.forEach(p => {
+      const xr = p.x * ca - p.z * sa;
+      const zr = p.x * sa + p.z * ca + 3;
+      const px = cx + (xr / zr) * focal * 0.6;
+      const py = h * 0.42 + (p.y / zr) * focal * 0.6;
+      const r = Math.max(0.6, 3.2 / zr);
+      ctx.globalAlpha = Math.min(0.9, 1.4 / zr);
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
     });
+
+    ctx.globalAlpha = 1;
+    t += 0.012;
+    raf = requestAnimationFrame(frame);
   }
 
-  form.addEventListener("submit", e => {
-    e.preventDefault();
-    const name = nameIn.value.trim();
-    const date = dateIn.value;
-    if (!name || !date) return;
-    items.push({ name, date });
-    saveItems();
-    form.reset();
-    renderItems();
-  });
+  function start3D() {
+    resize();
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  function stop3D() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = null;
+  }
+  window.addEventListener("resize", () => { if (mode === "3d") resize(); });
 
-  applyPrefs();
-  renderItems();
+  /* ---------- Photo handling ---------- */
+  function showPhoto() {
+    let data = null;
+    try { data = localStorage.getItem(PHOTO_KEY); } catch (e) {}
+    if (!data) return false;
+    photo.style.backgroundImage = `url("${data}")`;
+    return true;
+  }
+
+  function pickPhoto() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.onchange = () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          // Shrink the image so it fits in browser storage
+          const max = 1600;
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          const data = c.toDataURL("image/jpeg", 0.82);
+          try {
+            localStorage.setItem(PHOTO_KEY, data);
+            showPhoto();
+            setMode("photo");
+          } catch (e) {
+            alert("That photo is too large to save in this browser. Try a smaller image.");
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+
+  /* ---------- Mode switching ---------- */
+  function setMode(next) {
+    mode = next;
+    try { localStorage.setItem(BG_KEY, mode); } catch (e) {}
+
+    ambience.style.display = mode === "ambient" ? "block" : "none";
+    mesh.style.display = mode === "mesh" ? "block" : "none";
+    photo.style.display = mode === "photo" ? "block" : "none";
+    cvs.style.display = mode === "3d" ? "block" : "none";
+
+    if (mode === "3d") start3D(); else stop3D();
+
+    opts.querySelectorAll("[data-bg]").forEach(b =>
+      b.classList.toggle("active", b.dataset.bg === mode));
+  }
+
+  opts.querySelectorAll("[data-bg]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.bg === "photo") {
+      if (localStorage.getItem(PHOTO_KEY)) { setMode("photo"); }
+      else { pickPhoto(); }
+      return;
+    }
+    setMode(b.dataset.bg);
+  }));
+
+  // Long-press / second tap on "My photo" to change the picture
+  opts.querySelector('[data-bg="photo"]').addEventListener("dblclick", pickPhoto);
+
+  showPhoto();
+  setMode(mode);
 })();
 </script>
-</body>
-</html>
+<!-- ===== END BACKGROUNDS ===== -->
